@@ -1,0 +1,29 @@
+apiVersion: crdb.cockroachlabs.com/v1beta1
+kind: CrdbCluster
+metadata:
+  name: crdb
+  namespace: cockroach-ns
+spec:
+  tlsEnabled: true
+  regions:
+    - code: us-east1
+      nodes: 3
+      namespace: cockroach-ns
+  template:
+    spec:
+      image: cockroachdb/cockroach:v26.2.14
+      resourceRequirements:
+        requests:
+          cpu: 250m
+          memory: 1Gi
+      dataStore:
+        volumeClaimTemplate:
+          spec:
+            storageClassName: csi-hostpath-sc
+            accessModes:
+              - ReadWriteOnce
+            resources:
+              requests:
+                storage: 10Gi
+      certificates:
+        selfSigned: true
