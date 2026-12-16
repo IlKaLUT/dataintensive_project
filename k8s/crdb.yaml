@@ -6,7 +6,7 @@ metadata:
 spec:
   tlsEnabled: true
   regions:
-    - code: us-east1
+    - code: local
       nodes: 3
       namespace: cockroach-ns
   template:
@@ -19,7 +19,7 @@ spec:
       dataStore:
         volumeClaimTemplate:
           spec:
-            storageClassName: csi-hostpath-sc
+            storageClassName: csi-hostpath-wffc
             accessModes:
               - ReadWriteOnce
             resources:
