@@ -11,7 +11,7 @@ def health_check():
     try:
         with engine.connect() as connection:
             connection.execute(text("SELECT 1"))
-        return {"status": "healthy"}
+        return {"status": "healthy","ok":True}
     except Exception as e:
         return {"status": "unhealthy", "error": str(e)}
 
