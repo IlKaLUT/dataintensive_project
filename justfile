@@ -79,9 +79,10 @@ db-init:
     #!/usr/bin/env bash
     set -euo pipefail
     pkill -f "port-forward svc/crdb" 2>/dev/null || true
+    sleep 1
     kubectl port-forward svc/crdb -n {{NAMESPACE}} 26257:26257 >/dev/null 2>&1 &
     pf=$!
-    trap 'kill $pf 2>/dev/null' EXIT
+    trap 'kill $pf 2>/dev/null || true' EXIT
     sleep 2
     cockroach sql --host=localhost:26257 --certs-dir=certs \
       -e "CREATE USER IF NOT EXISTS dev WITH PASSWORD 'Dev'; CREATE DATABASE IF NOT EXISTS meddb;"
@@ -135,9 +136,10 @@ sql:
     #!/usr/bin/env bash
     set -euo pipefail
     pkill -f "port-forward svc/crdb" 2>/dev/null || true
+    sleep 1
     kubectl port-forward svc/crdb -n {{NAMESPACE}} 26257:26257 &
     pf=$!
-    trap 'kill $pf 2>/dev/null' EXIT
+    trap 'kill $pf 2>/dev/null || true' EXIT
     cockroach sql --host=localhost:26257 --certs-dir=certs -d meddb
  
 dbui:
