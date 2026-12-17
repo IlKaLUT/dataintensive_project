@@ -32,7 +32,7 @@ spec:
                 name: api-secrets
           readinessProbe:
             httpGet:
-              path: /health
+              path: /api/health
               port: 8000
           volumeMounts:
             - name: crdb-ca
