@@ -6,7 +6,7 @@ engine = create_engine(os.environ.get("DATABASE_URL"),pool_pre_ping=True)
 app = FastAPI()
 
 
-@app.get("/health")
+@app.get("/api/health")
 def health_check():
     try:
         with engine.connect() as connection:
