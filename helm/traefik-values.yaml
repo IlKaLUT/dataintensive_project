@@ -1,0 +1,9 @@
+ports:
+  web:
+    nodePort: 80
+  websecure:
+    nodePort: 443
+
+service:
+  spec:
+    type: NodePort
