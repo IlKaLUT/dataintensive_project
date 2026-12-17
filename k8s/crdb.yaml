@@ -1,29 +1,62 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cockroachdb-node-labels
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cockroachdb-node-labels
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cockroachdb-node-labels
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: cockroach-ns
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: csi-hostpath-wffc
+provisioner: hostpath.csi.k8s.io
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+---
 apiVersion: crdb.cockroachlabs.com/v1beta1
 kind: CrdbCluster
 metadata:
   name: crdb
   namespace: cockroach-ns
 spec:
-  tlsEnabled: true
+  disruptionBudget: 1
+  mode: MutableOnly
   regions:
-    - code: local
-      nodes: 3
-      namespace: cockroach-ns
+  - code: local
+    namespace: cockroach-ns
+    nodes: 3
+  rollingRestartDelay: 1m
   template:
     spec:
+      certificates:
+        selfSigned: true
+      dataStore:
+        volumeClaimTemplate:
+          spec:
+            accessModes:
+            - ReadWriteOnce
+            resources:
+              requests:
+                storage: 10Gi
+            storageClassName: csi-hostpath-wffc
       image: cockroachdb/cockroach:v26.2.14
       resourceRequirements:
         requests:
           cpu: 250m
           memory: 1Gi
-      dataStore:
-        volumeClaimTemplate:
-          spec:
-            storageClassName: csi-hostpath-wffc
-            accessModes:
-              - ReadWriteOnce
-            resources:
-              requests:
-                storage: 10Gi
-      certificates:
-        selfSigned: true
+  tlsEnabled: true
