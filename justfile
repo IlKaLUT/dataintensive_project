@@ -154,7 +154,7 @@ db-init:
 
     cockroach sql --host=localhost:26257 --certs-dir=certs \
 
-      -e "CREATE USER IF NOT EXISTS app_user WITH PASSWORD 'devpass_app'; CREATE DATABASE IF NOT EXISTS meddb;"
+      -e "CREATE USER IF NOT EXISTS dev WITH PASSWORD 'Dev'; CREATE DATABASE IF NOT EXISTS meddb;"
 
     echo "db objects ready"
  
