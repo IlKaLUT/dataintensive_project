@@ -82,7 +82,7 @@ db-ca: certs
     fi
 
 # generates dev account
-db-init: 
+db-init: file="docs/schema.sql"
     #!/usr/bin/env bash
     set -euo pipefail
     pkill -f "port-forward svc/crdb" 2>/dev/null || true
@@ -91,9 +91,11 @@ db-init:
     pf=$!
     trap 'kill $pf 2>/dev/null || true' EXIT
     sleep 2
-    cockroach sql --host=localhost:26257 --certs-dir=certs \
-      -e "CREATE USER IF NOT EXISTS dev WITH PASSWORD 'Dev'; CREATE DATABASE IF NOT EXISTS meddb;"
-    echo "db objects ready"
+    cockroach sql --host=localhost:26257 --certs-dir=certs -f {{file}}
+    echo "applied {{file}} to db"
+
+db-dev-init: db-init
+    just db-init docs/schema.dev.sql
 
 # installs traefik-ingress controller
 traefik-install: 
