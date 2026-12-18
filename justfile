@@ -97,6 +97,10 @@ db-init: file="docs/schema.sql"
 db-dev-init: db-init
     just db-init docs/schema.dev.sql
 
+
+db-seed: db-init
+    just db-init docs/seed.sql
+
 # installs traefik-ingress controller
 traefik-install: 
     #!/usr/bin/env bash
