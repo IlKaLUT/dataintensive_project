@@ -43,7 +43,7 @@ WHERE NOT EXISTS (SELECT 1 FROM app.users WHERE email = src.email);
 -- -----------------------------------------------------------------------------
 WITH
   demo_users AS (
-    SELECT id, role, (row_number() OVER (ORDER BY id) - 1)::INT AS rn
+    SELECT id, role, (row_number() OVER (PARTITION BY role ORDER BY id) - 1)::INT AS rn
     FROM app.users
     WHERE email LIKE '%@demo.example'
   ),

@@ -148,15 +148,13 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA audit
 -- ---------------------------------------------------------------------------
  
 -- 5.1 Registration lock: self-registration (app_user) creates patients only.
---     session_user() reflects the connecting principal regardless of trigger
---     execution context; root and dev are unaffected (provisioning/seeding).
 CREATE OR REPLACE FUNCTION app.enforce_patient_self_registration()
 RETURNS TRIGGER AS $$
 BEGIN
-  IF session_user() = 'app_user' AND NEW.role <> 'patient' THEN
+  IF session_user() = 'app_user' AND (NEW).role <> 'patient' THEN
     RAISE EXCEPTION 'self-registration may only create patient accounts';
   END IF;
-  RETURN NEW;
+  RETURN (NEW);
 END;
 $$ LANGUAGE plpgsql;
  
@@ -166,16 +164,14 @@ BEFORE INSERT ON app.users
 FOR EACH ROW EXECUTE FUNCTION app.enforce_patient_self_registration();
  
 -- 5.2 Role immutability: no principal except the cluster administrator may
---     change a user's role. This restores the guarantee we lost with
---     column-level grants: a compromised or buggy app path cannot promote a
---     patient to doctor or admin.
+--     change a user's role.
 CREATE OR REPLACE FUNCTION app.protect_user_role()
 RETURNS TRIGGER AS $$
 BEGIN
-  IF session_user() <> 'root' AND NEW.role <> OLD.role THEN
+  IF session_user() <> 'root' AND (NEW).role <> (OLD).role THEN
     RAISE EXCEPTION 'user roles can only be changed by the cluster administrator';
   END IF;
-  RETURN NEW;
+  RETURN (NEW);
 END;
 $$ LANGUAGE plpgsql;
  
@@ -183,7 +179,6 @@ DROP TRIGGER IF EXISTS users_role_immutable ON app.users;
 CREATE TRIGGER users_role_immutable
 BEFORE UPDATE ON app.users
 FOR EACH ROW EXECUTE FUNCTION app.protect_user_role();
- 
 -- ---------------------------------------------------------------------------
 -- Sanity checks — run manually via `just sql`:
 --   SHOW TABLES;
