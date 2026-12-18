@@ -81,8 +81,8 @@ db-ca: certs
       kubectl rollout restart deployment api -n default
     fi
 
-# generates dev account
-db-init: file="docs/schema.sql"
+# generates basic db or runs the given sql file 
+db-init file="docs/schema.sql":
     #!/usr/bin/env bash
     set -euo pipefail
     pkill -f "port-forward svc/crdb" 2>/dev/null || true
@@ -94,10 +94,11 @@ db-init: file="docs/schema.sql"
     cockroach sql --host=localhost:26257 --certs-dir=certs -f {{file}}
     echo "applied {{file}} to db"
 
+# adds dev account with full access
 db-dev-init: db-init
     just db-init docs/schema.dev.sql
 
-
+# adds ai generated data to db
 db-seed: db-init
     just db-init docs/seed.sql
 
