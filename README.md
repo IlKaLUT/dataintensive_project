@@ -45,6 +45,13 @@ just verify           # / /api/health /api/db-check all 200
  
 First run takes ~15 minutes (image pulls + cluster formation). All recipes are
 idempotent — re-running converges the cluster to the files.
+
+for development and showing purposes there are two more commands:
+
+```bash
+just db-dev-init # generates dev account with full access to db
+just db-seed     # seeds the database with ai generated data
+```
  
 ## Development loop
  
