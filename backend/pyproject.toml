@@ -5,6 +5,7 @@ requires-python = ">=3.14"
 dependencies = [
     "argon2-cffi>=25.1.0",
     "cockroachdb>=0.3.5",
+    "email-validator>=2.4.0",
     "fastapi>=0.168.1",
     "psycopg2-binary>=2.9.13",
     "pydantic-settings>=2.16.4",
