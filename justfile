@@ -1,3 +1,4 @@
+### original by AI, i added some recipes and added some comments
 # justfile - list recipes by using just --list
 set shell := ["bash", "-c"]
  

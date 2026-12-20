@@ -1,4 +1,4 @@
-# Medical Scripts
+# Medical Scripts (readme made by ai)
  
 A prescription and refill platform with a tamper-evident audit trail, built as an
 exercise in data-intensive systems: a three-node CockroachDB cluster (operator-

@@ -1,3 +1,4 @@
+### AI GENERATED
 custom_build(
     "medscripts/api",
     "bash -c 'docker build -t $EXPECTED_REF ./backend && minikube image load $EXPECTED_REF'",
