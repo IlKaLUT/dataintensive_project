@@ -211,4 +211,16 @@ verify:
 # full converge: everything, in dependency order, safe to re-run
 fullinstall: doctor cluster operator-install db-install db-wait db-ca db-init deploy hosts verify
     echo "rebuild complete"
- 
+
+# she bang and if test by ai rest by me
+# run pytests
+pytest:
+    #!/usr/bin/env bash
+    if (echo > /dev/tcp/127.0.0.1/26257) 2>/dev/null; then
+        echo "port already forwarded"
+    else
+        kubectl port-forward svc/crdb -n cockroach-ns 26257:26257 &
+        sleep 5
+    fi
+    cd backend
+    uv run pytest -v
