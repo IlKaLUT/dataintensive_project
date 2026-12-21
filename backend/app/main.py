@@ -1,10 +1,16 @@
-import os
+from typing import Annotated
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from sqlalchemy import create_engine, text
+from sqlalchemy.orm import Session
 
-engine = create_engine(os.environ.get("DATABASE_URL"), pool_pre_ping=True)
+from app.config import get_settings
+from app.db import auditsession, datasession
+from app.routers.auth import router
+
+engine = create_engine(get_settings().database_url, pool_pre_ping=True)
 app = FastAPI()
+app.include_router(router)
 
 
 @app.get("/api/health")
@@ -25,3 +31,10 @@ def test_db_connection():
             return {"status": "success", "current_user": result}
     except Exception as e:  # noqa: BLE001
         return {"status": "error", "error": str(e)}
+
+
+@app.get("/api/testdbs")
+def testdbs(audit: Annotated[Session, Depends(auditsession)], data: Annotated[Session, Depends(datasession)]):
+    result2 = data.query(text("SELECT 1;"))
+    result = audit.execute(text("SELECT * FROM app.users;")).scalars().all()
+    return {"audit_result": result, "data_result": result2}
