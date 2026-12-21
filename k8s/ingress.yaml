@@ -23,3 +23,27 @@ spec:
               name: frontend
               port:
                 number: 80
+        #made by me
+        - path: /docs
+          pathType: Prefix
+          backend:
+            service:
+              name: api
+              port:
+                number: 80
+        # fix by ai
+        - path: /openapi.json
+          pathType: Exact
+          backend:
+            service:
+              name: api
+              port:
+                number: 80
+        #me
+        - path: /auth
+          pathType: Prefix
+          backend:
+            service:
+              name: api
+              port:
+                number: 80

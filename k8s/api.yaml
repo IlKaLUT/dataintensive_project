@@ -7,6 +7,10 @@ type: Opaque
 stringData:
   DATABASE_URL: >-
     cockroachdb+psycopg2://dev:Dev@crdb.cockroach-ns.svc.cluster.local:26257/meddb?sslmode=verify-ca&sslrootcert=/certs/ca.crt
+  AUDIT_DATABASE_URL: >-
+    cockroachdb+psycopg2://audit_writer:devpass_audit@crdb.cockroach-ns.svc.cluster.local:26257/meddb?sslmode=verify-ca&sslrootcert=/certs/ca.crt
+  JWT_SECRET: "FOR_DEVELOPMENT_ONLY_CHANGE_ME"
+  JWT_EXPIRE_MINUTES: "30"
 ---
 apiVersion: apps/v1
 kind: Deployment
