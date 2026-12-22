@@ -46,7 +46,6 @@ CREATE TABLE IF NOT EXISTS app.prescriptions (
   id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   doctor_id       UUID NOT NULL REFERENCES app.users(id),
   patient_id      UUID NOT NULL REFERENCES app.users(id),
-  pharmacy_id     UUID REFERENCES app.users(id),  -- NULL until a pharmacy is assigned
   drug_name       STRING NOT NULL,
   dosage          STRING NOT NULL,
   quantity        INT NOT NULL,
@@ -61,7 +60,6 @@ CREATE TABLE IF NOT EXISTS app.prescriptions (
  
 CREATE INDEX IF NOT EXISTS idx_rx_patient  ON app.prescriptions (patient_id);
 CREATE INDEX IF NOT EXISTS idx_rx_doctor   ON app.prescriptions (doctor_id);
-CREATE INDEX IF NOT EXISTS idx_rx_pharmacy ON app.prescriptions (pharmacy_id);
  
 -- 2.3 Refills (dispense events; the UNIQUE pair makes double-dispense
 --     impossible at the storage layer, independent of any app logic)
