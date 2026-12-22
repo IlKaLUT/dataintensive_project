@@ -10,6 +10,7 @@ dependencies = [
     "psycopg2-binary>=2.9.13",
     "pydantic-settings>=2.16.4",
     "pyjwt>=2.15.1",
+    "python-multipart>=0.0.37",
     "sqlalchemy>=2.1.10",
     "sqlalchemy-cockroachdb>=2.0.3",
     "uvicorn[standard]>=0.58.0",

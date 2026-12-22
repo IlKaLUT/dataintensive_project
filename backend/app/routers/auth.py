@@ -2,13 +2,14 @@ from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import Select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.audit import write
 from app.db import auditsession, datasession
-from app.models import User
+from app.models import ROLE_PATIENT, User
 from app.schemas import login, register, token
 from app.security import create_access_token, hash_password, verify_password
 
@@ -35,14 +36,14 @@ def register_user(
         write(audit, None, "Registration failed, email in use already", {"email": payload.email, "Name": payload.name})
         raise HTTPException(status_code=409, detail="Email already registered")
     try:
-        user = User(email=email, password_hash=hash_password(payload.password), role="patient", name=payload.name)
+        user = User(email=email, password_hash=hash_password(payload.password), role=ROLE_PATIENT, name=payload.name)
         db.add(user)
         db.flush()
     except IntegrityError:
         write(audit, None, "Registration failed, email in use already", {"email": payload.email, "Name": payload.name})
         raise HTTPException(status_code=409, detail="Email already registered")
     write(audit, user.id, "User created", {"email": payload.email, "Name": payload.name})
-    return token(access_token=create_access_token(str(user.id), "patient"))
+    return token(access_token=create_access_token(str(user.id), ROLE_PATIENT))
 
 
 @router.post("/login", response_model=token)
@@ -53,7 +54,21 @@ def login_user(
     audit: Annotated[Session, Depends(auditsession)],
 ) -> token:
     # ai suggested that i save the timestamp of first attempt and then keep log of how many attempts, i believe this is better though more computationally expensive
-    email = payload.email.lower()
+    return _login_handler(payload.email, payload.password, db, audit, request)
+
+
+@router.post("/token", response_model=token)
+def login_token(
+    payload: Annotated[OAuth2PasswordRequestForm, Depends(OAuth2PasswordRequestForm)],
+    request: Request,
+    db: Annotated[Session, Depends(datasession)],
+    audit: Annotated[Session, Depends(auditsession)],
+) -> token:
+    return _login_handler(payload.username, payload.password, db, audit, request)
+
+
+def _login_handler(email: str, password: str, db: Session, audit: Session, request) -> token:
+    email = email.lower()
     if email in ratelimitdict:
         for x in ratelimitdict[email]:
             if x - datetime.now() < -timedelta(seconds=300):
@@ -68,7 +83,7 @@ def login_user(
         ratelimitdict[email] = [datetime.now()]
     result = db.execute(Select(User).where(User.email == email)).scalar_one_or_none()
     if result:
-        if verify_password(payload.password, str(result.password_hash)):
+        if verify_password(password, str(result.password_hash)):
             write(audit, str(result.id), "login", detail={"ip": request.client.host, "role": result.role})
             return token(access_token=create_access_token(str(result.id), result.role))
         else:
@@ -80,6 +95,6 @@ def login_user(
             )
             raise HTTPException(401, "Invalid Credentials")
     else:
-        verify_password(payload.password, Dummyhash)
+        verify_password(password, Dummyhash)
         write(audit, None, "Failed login, email", detail={"ip": request.client.host, "email": email})
         raise HTTPException(401, "Invalid Credentials")

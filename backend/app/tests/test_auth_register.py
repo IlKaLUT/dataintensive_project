@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.db import audit_session_maker
 from app.main import app
-from app.models import AuditLog
+from app.models import ROLE_PATIENT, AuditLog
 from app.security import decode_access_token
 
 client = TestClient(app)
@@ -20,7 +20,7 @@ def test_valid_registration_responds_with_valid_token():
     assert r.json()["access_token"]
     accesstoken = r.json()["access_token"]
     decoded = decode_access_token(accesstoken)
-    assert decoded["role"] == "patient"
+    assert decoded["role"] == ROLE_PATIENT
 
 
 def test_duplicate_register_409():

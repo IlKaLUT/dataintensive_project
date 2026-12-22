@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.db import audit_session_maker
 from app.main import app
-from app.models import AuditLog
+from app.models import ROLE_DOCTOR, ROLE_PATIENT, ROLE_PHARMACY, AuditLog
 from app.security import decode_access_token
 
 client = TestClient(app)
@@ -25,21 +25,21 @@ def test_login_returns_correct_roles():
     assert r.json()["access_token"]
     token = r.json()["access_token"]
     decoded = decode_access_token(token)
-    assert decoded["role"] == "doctor"
+    assert decoded["role"] == ROLE_DOCTOR
 
     r = _login("patient1@demo.example", "demo-Passw0rd")
     assert r.status_code == 200
     assert r.json()["access_token"]
     token = r.json()["access_token"]
     decoded = decode_access_token(token)
-    assert decoded["role"] == "patient"
+    assert decoded["role"] == ROLE_PATIENT
 
     r = _login("pharmacy1@demo.example", "demo-Passw0rd")
     assert r.status_code == 200
     assert r.json()["access_token"]
     token = r.json()["access_token"]
     decoded = decode_access_token(token)
-    assert decoded["role"] == "pharmacy"
+    assert decoded["role"] == ROLE_PHARMACY
 
 
 def test_login_fail_pw():

@@ -6,6 +6,10 @@ from typing import ClassVar
 from sqlalchemy import JSON, DateTime, String, func, text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
+ROLE_DOCTOR = "doctor"
+ROLE_PATIENT = "patient"
+ROLE_PHARMACY = "pharmacy"
+
 
 # AI
 class base(DeclarativeBase):
