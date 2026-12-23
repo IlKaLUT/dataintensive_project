@@ -22,7 +22,7 @@ export class ApiError extends Error {
 }
 
 export async function api(path, { method = 'GET', body, auth = false } = {}) {
-  const headers = {}
+  const headers = { 'Cache-Control': 'no-cache' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const token = getToken()
   if (token) headers.Authorization = `Bearer ${token}`
