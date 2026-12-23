@@ -118,6 +118,7 @@ def test_prescription_info(login, createprescription, prescriptionjson, register
     r = createprescription(json, 2)
     prescriptionid = r.json()["id"]
     r = client.get(f"/prescription/{prescriptionid}", headers={"Authorization": f"Bearer {accesstoken}"})
+    print("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", flush=True)
     assert r.status_code == 200
     assert r.json()["patient_id"] == decoded["sub"]
     assert r.json()["drug_name"] == "test_drugname"

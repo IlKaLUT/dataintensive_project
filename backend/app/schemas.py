@@ -34,6 +34,15 @@ class user_output(BaseModel):
     model_config = ConfigDict(extra="forbid", from_attributes=True)
 
 
+class refill_out(BaseModel):
+    id: UUID
+    prescription_id: UUID
+    refill_number: int
+    dispensed_at: datetime
+    dispensed_by: UUID
+    model_config = ConfigDict(from_attributes=True)
+
+
 class prescription_create(BaseModel):
     patient_id: UUID
     drug_name: str
@@ -48,6 +57,7 @@ class prescription_out(BaseModel):
     id: UUID
     patient_id: UUID
     doctor_id: UUID
+    doctor_name: str
     drug_name: str
     dosage: str
     quantity: int

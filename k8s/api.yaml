@@ -5,8 +5,14 @@ metadata:
   name: api-secrets
 type: Opaque
 stringData:
-  DATABASE_URL: >-
-    cockroachdb+psycopg2://dev:Dev@crdb.cockroach-ns.svc.cluster.local:26257/meddb?sslmode=verify-ca&sslrootcert=/certs/ca.crt
+  USER_DATABASE_URL: >-
+    cockroachdb+psycopg2://app_user:devpass_app@crdb.cockroach-ns.svc.cluster.local:26257/meddb?sslmode=verify-ca&sslrootcert=/certs/ca.crt
+  PATIENT_DATABASE_URL: >-
+    cockroachdb+psycopg2://patient_user:devpass_user@crdb.cockroach-ns.svc.cluster.local:26257/meddb?sslmode=verify-ca&sslrootcert=/certs/ca.crt
+  DOCTOR_DATABASE_URL: >-
+    cockroachdb+psycopg2://doctor_user:devpass_doctor@crdb.cockroach-ns.svc.cluster.local:26257/meddb?sslmode=verify-ca&sslrootcert=/certs/ca.crt
+  PHARMACY_DATABASE_URL: >-
+    cockroachdb+psycopg2://pharmacy_user:devpass_pharmacy@crdb.cockroach-ns.svc.cluster.local:26257/meddb?sslmode=verify-ca&sslrootcert=/certs/ca.crt
   AUDIT_DATABASE_URL: >-
     cockroachdb+psycopg2://audit_writer:devpass_audit@crdb.cockroach-ns.svc.cluster.local:26257/meddb?sslmode=verify-ca&sslrootcert=/certs/ca.crt
   JWT_SECRET: "FOR_DEVELOPMENT_ONLY_CHANGE_ME"

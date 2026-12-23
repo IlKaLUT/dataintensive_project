@@ -5,7 +5,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    database_url: str
+    user_database_url: str
+    patient_database_url: str
+    doctor_database_url: str
+    pharmacy_database_url: str
     audit_database_url: str
     jwt_secret: str
     jwt_expire_minutes: int = 30

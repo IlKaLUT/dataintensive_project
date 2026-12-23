@@ -9,10 +9,28 @@ from sqlalchemy.orm import Session
 from app.audit import write, writewithtarget
 from app.db import auditsession, datasession
 from app.deps import get_current_user, require_role
-from app.models import PRESCRIPTION_ACTIVE, ROLE_DOCTOR, ROLE_PHARMACY, Prescription, User
-from app.schemas import prescription_create, prescription_out, user_output
+from app.models import (
+    PRESCRIPTION_ACTIVE,
+    PRESCRIPTION_COMPLETED,
+    ROLE_DOCTOR,
+    ROLE_PHARMACY,
+    Prescription,
+    Refills,
+    User,
+)
+from app.schemas import prescription_create, prescription_out, refill_out, user_output
 
 prescription_router = APIRouter(prefix="/prescription", tags=["prescriptions"])
+
+
+# AI
+def make_prescription_out(
+    prescription: Prescription,
+    doctor_name: str,
+) -> prescription_out:
+    data = {column.key: getattr(prescription, column.key) for column in Prescription.__table__.columns}
+    data["doctor_name"] = doctor_name
+    return prescription_out.model_validate(data)
 
 
 @prescription_router.post("/create", response_model=prescription_out)
@@ -73,7 +91,7 @@ def make_prescription(
             payload.patient_id,
             detail={"Drug": payload.drug_name, "Dose": payload.dosage, "refills": payload.refills_allowed},
         )
-        return prescription_out.model_validate(prescription)
+        return make_prescription_out(prescription, user.name)
     else:
         write(
             audit,
@@ -97,7 +115,8 @@ def my_prescriptions(
     if prescriptions:
         returnable = []
         for item in prescriptions:
-            returnable.append(prescription_out.model_validate(item))
+            doctor = db.scalar(Select(User).where(User.id == Prescription.doctor_id))
+            returnable.append(make_prescription_out(item, doctor.name))
         return returnable
     else:
         return []
@@ -122,7 +141,8 @@ def patients_prescriptions(
     if prescriptions:
         returnable = []
         for item in prescriptions:
-            returnable.append(prescription_out.model_validate(item))
+            doctor = db.scalar(Select(User).where(User.id == Prescription.doctor_id))
+            returnable.append(make_prescription_out(item, doctor.name))
         return returnable
     else:
         return []
@@ -141,10 +161,47 @@ def issued_prescriptions(
     if prescriptions:
         returnable = []
         for item in prescriptions:
-            returnable.append(prescription_out.model_validate(item))
+            doctor = db.scalar(Select(User).where(User.id == Prescription.doctor_id))
+            returnable.append(make_prescription_out(item, doctor.name))
         return returnable
     else:
         return []
+
+
+@prescription_router.post("/{prescription_id}/dispense", response_model=refill_out)
+def dispense_prescription(
+    db: Annotated[Session, Depends(datasession)],
+    audit: Annotated[Session, Depends(auditsession)],
+    user: Annotated[user_output, Depends(require_role(ROLE_PHARMACY))],
+    prescription_id: str,
+) -> refill_out:
+    write(audit, user.id, "tries dispensing", {})
+    try:
+        uid = UUID(prescription_id)
+    except ValueError:
+        raise HTTPException(404)
+    prescription = db.scalar(
+        Select(Prescription).where(
+            Prescription.id == uid,
+            Prescription.expires_at > datetime.now(),
+            Prescription.refills_allowed > Prescription.refills_used,
+        )
+    )
+    if prescription:
+        refill_number = prescription.refills_used + 1
+        refill = Refills()
+        refill.refill_number = refill_number
+        refill.dispensed_at = datetime.now()
+        refill.dispensed_by = user.id
+        refill.prescription_id = prescription.id
+        if refill_number == prescription.refills_allowed:
+            prescription.status = PRESCRIPTION_COMPLETED
+        prescription.refills_used = refill_number
+        db.add(refill)
+        db.flush()
+        return refill_out.model_validate(refill)
+    else:
+        raise HTTPException(409)
 
 
 @prescription_router.get("/fill", response_model=list[prescription_out])
@@ -166,7 +223,11 @@ def get_fillable_prescriptions(
                     Prescription.refills_used < Prescription.refills_allowed,
                 )
             )
-            return [prescription_out.model_validate(items) for items in lista]
+            returnable = []
+            for item in lista:
+                doctor = db.scalar(Select(User).where(User.id == Prescription.doctor_id))
+                returnable.append(make_prescription_out(item, doctor.name))
+            return returnable
         else:
             raise HTTPException(404)
     else:
@@ -189,7 +250,8 @@ def prescription_info(
         writewithtarget(audit, user.id, "Viewing prescription", _id)
         prescriptions = db.scalar(Select(Prescription).where(Prescription.id == _id))
         if prescriptions:
-            return prescription_out.model_validate(prescriptions)
+            doctor = db.scalar(Select(User).where(User.id == prescriptions.doctor_id))
+            return make_prescription_out(prescriptions, doctor.name)
         else:
             raise HTTPException(404)
     else:
@@ -198,6 +260,7 @@ def prescription_info(
             Select(Prescription).where(Prescription.id == _id, Prescription.patient_id == _user.id)
         )
         if prescriptions:
-            return prescription_out.model_validate(prescriptions)
+            doctor = db.scalar(Select(User).where(User.id == prescriptions.doctor_id))
+            return make_prescription_out(prescriptions, doctor.name)
         else:
             raise HTTPException(404)

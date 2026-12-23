@@ -8,7 +8,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.audit import write
-from app.db import auditsession, datasession
+from app.db import auditsession
+from app.deps import auth_datasession
 from app.models import ROLE_PATIENT, User
 from app.schemas import login, register, token
 from app.security import create_access_token, hash_password, verify_password
@@ -26,7 +27,9 @@ timelimitseconds = 300
 
 @router.post("/register", response_model=token)
 def register_user(
-    payload: register, db: Annotated[Session, Depends(datasession)], audit: Annotated[Session, Depends(auditsession)]
+    payload: register,
+    db: Annotated[Session, Depends(auth_datasession)],
+    audit: Annotated[Session, Depends(auditsession)],
 ) -> token:
     # this was written by me
     write(audit, None, "Registration attempt", {"email": payload.email, "Name": payload.name})
@@ -50,7 +53,7 @@ def register_user(
 def login_user(
     payload: login,
     request: Request,
-    db: Annotated[Session, Depends(datasession)],
+    db: Annotated[Session, Depends(auth_datasession)],
     audit: Annotated[Session, Depends(auditsession)],
 ) -> token:
     # ai suggested that i save the timestamp of first attempt and then keep log of how many attempts, i believe this is better though more computationally expensive
@@ -61,7 +64,7 @@ def login_user(
 def login_token(
     payload: Annotated[OAuth2PasswordRequestForm, Depends(OAuth2PasswordRequestForm)],
     request: Request,
-    db: Annotated[Session, Depends(datasession)],
+    db: Annotated[Session, Depends(auth_datasession)],
     audit: Annotated[Session, Depends(auditsession)],
 ) -> token:
     return _login_handler(payload.username, payload.password, db, audit, request)

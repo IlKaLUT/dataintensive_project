@@ -54,3 +54,10 @@ spec:
               name: api
               port:
                 number: 80
+        - path: /users
+          pathType: Prefix
+          backend:
+            service:
+              name: api
+              port:
+                number: 80

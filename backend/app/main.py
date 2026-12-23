@@ -5,25 +5,24 @@ from typing import Annotated
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI
-from sqlalchemy import create_engine, text
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.config import get_settings
-from app.db import auditsession, datasession
-from app.deps import get_current_user, require_role
+from app.deps import auth_datasession, get_current_user, require_role
 from app.models import ROLE_DOCTOR
 from app.request_logging import setup_logging
 from app.routers.auth import router
 from app.routers.prescriptions import prescription_router
+from app.routers.users import user_router
 from app.schemas import user_output
 
 setup_logging()
 logger = logging.getLogger(__name__)
 
-engine = create_engine(get_settings().database_url, pool_pre_ping=True)
 app = FastAPI()
 app.include_router(router)
 app.include_router(prescription_router)
+app.include_router(user_router)
 
 
 @app.middleware("http")
@@ -65,30 +64,12 @@ async def requestlogger(request, call_next):
 
 
 @app.get("/api/health")
-def health_check():
+def health_check(auth: Annotated[Session, Depends(auth_datasession)]):
     try:
-        with engine.connect() as connection:
-            connection.execute(text("SELECT 1"))
+        auth.execute(text("SELECT 1"))
         return {"status": "healthy", "ok": True}
     except Exception as e:  # noqa: BLE001
         return {"status": "unhealthy", "error": str(e)}
-
-
-@app.get("/api/test")
-def test_db_connection():
-    try:
-        with engine.connect() as connection:
-            result = connection.execute(text("SELECT current_user()")).scalar()
-            return {"status": "success", "current_user": result}
-    except Exception as e:  # noqa: BLE001
-        return {"status": "error", "error": str(e)}
-
-
-@app.get("/api/testdbs")
-def testdbs(audit: Annotated[Session, Depends(auditsession)], data: Annotated[Session, Depends(datasession)]):
-    result2 = data.query(text("SELECT 1;"))
-    result = audit.execute(text("SELECT 1;")).scalars().all()
-    return {"audit_result": result, "data_result": result2}
 
 
 @app.get("/api/debug/me")

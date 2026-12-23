@@ -3,9 +3,10 @@ from uuid import UUID
 
 from fastapi import Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.orm import Session
+from sqlalchemy import create_engine
+from sqlalchemy.orm import Session, sessionmaker
 
-from app.db import datasession
+from app import config
 from app.models import User
 from app.schemas import user_output
 from app.security import TokenException, decode_access_token
@@ -13,9 +14,25 @@ from app.security import TokenException, decode_access_token
 # https://fastapi.tiangolo.com/tutorial/security/simple-oauth2/#oauth2passwordrequestform
 bearer = OAuth2PasswordBearer(tokenUrl="/auth/token")
 
+settings = config.get_settings()
+data_engine_user = create_engine(settings.user_database_url, pool_pre_ping=True, echo=True)
+data_session_maker_user = sessionmaker(data_engine_user, expire_on_commit=False)
+
+
+def auth_datasession():
+    with data_session_maker_user() as session:
+        try:
+            yield session
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise
+        finally:
+            session.close()
+
 
 def get_current_user(
-    _token: Annotated[str, Depends(bearer)], db: Annotated[Session, Depends(datasession)]
+    _token: Annotated[str, Depends(bearer)], db: Annotated[Session, Depends(auth_datasession)]
 ) -> user_output:
     try:
         # print("decoding")
