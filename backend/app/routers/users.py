@@ -12,6 +12,7 @@ from app.schemas import user_output
 user_router = APIRouter(prefix="/users", tags=["Users"])
 
 
+# GETS user from email address, requires role of doctor, email comes from request path, ?email=emailaddress, db gets the current roles db returns user json
 @user_router.get("/lookup", response_model=user_output)
 def get_user(
     email: str,

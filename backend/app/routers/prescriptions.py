@@ -23,7 +23,7 @@ from app.schemas import prescription_create, prescription_out, refill_out, user_
 prescription_router = APIRouter(prefix="/prescription", tags=["prescriptions"])
 
 
-# AI
+# AI adds doctors name to the model, as it was added later
 def make_prescription_out(
     prescription: Prescription,
     doctor_name: str,
@@ -33,6 +33,7 @@ def make_prescription_out(
     return prescription_out.model_validate(data)
 
 
+# allows doctors to create prescriptions
 @prescription_router.post("/create", response_model=prescription_out)
 def make_prescription(
     payload: prescription_create,
@@ -102,6 +103,7 @@ def make_prescription(
         raise HTTPException(404)
 
 
+# returns the logged in users prescription
 @prescription_router.get("/mine", response_model=list[prescription_out])
 def my_prescriptions(
     db: Annotated[Session, Depends(datasession)],
@@ -122,6 +124,7 @@ def my_prescriptions(
         return []
 
 
+# allows doctors to get users all prescriptions
 @prescription_router.get("/patient/{patient_id}", response_model=list[prescription_out])
 def patients_prescriptions(
     patient_id,
@@ -148,6 +151,7 @@ def patients_prescriptions(
         return []
 
 
+# gets prescriptions the doctor has issued
 @prescription_router.get("/issued", response_model=list[prescription_out])
 def issued_prescriptions(
     db: Annotated[Session, Depends(datasession)],
@@ -168,6 +172,7 @@ def issued_prescriptions(
         return []
 
 
+# allows pharmacies to dispense, is protected against same time dispenses
 @prescription_router.post("/{prescription_id}/dispense", response_model=refill_out)
 def dispense_prescription(
     db: Annotated[Session, Depends(datasession)],
@@ -204,6 +209,7 @@ def dispense_prescription(
         raise HTTPException(409)
 
 
+# gets fillable presprictions from email
 @prescription_router.get("/fill", response_model=list[prescription_out])
 def get_fillable_prescriptions(
     db: Annotated[Session, Depends(datasession)],
@@ -234,6 +240,7 @@ def get_fillable_prescriptions(
         raise HTTPException(404)
 
 
+# gets info about one prescription
 @prescription_router.get("/{prescription_id}", response_model=prescription_out)
 def prescription_info(
     prescription_id,

@@ -25,6 +25,7 @@ maxAttempts = 5
 timelimitseconds = 300
 
 
+# responsible for registering
 @router.post("/register", response_model=token)
 def register_user(
     payload: register,
@@ -49,6 +50,7 @@ def register_user(
     return token(access_token=create_access_token(str(user.id), ROLE_PATIENT))
 
 
+# responsible for json login (normal login)
 @router.post("/login", response_model=token)
 def login_user(
     payload: login,
@@ -60,6 +62,7 @@ def login_user(
     return _login_handler(payload.email, payload.password, db, audit, request)
 
 
+# responsible for Oauth2 login (docs)
 @router.post("/token", response_model=token)
 def login_token(
     payload: Annotated[OAuth2PasswordRequestForm, Depends(OAuth2PasswordRequestForm)],
@@ -70,6 +73,7 @@ def login_token(
     return _login_handler(payload.username, payload.password, db, audit, request)
 
 
+# actually checks the login info
 def _login_handler(email: str, password: str, db: Session, audit: Session, request) -> token:
     email = email.lower()
     if email in ratelimitdict:
