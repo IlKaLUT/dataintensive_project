@@ -8,7 +8,7 @@ stringData:
   USER_DATABASE_URL: >-
     cockroachdb+psycopg2://app_user:devpass_app@crdb.cockroach-ns.svc.cluster.local:26257/meddb?sslmode=verify-ca&sslrootcert=/certs/ca.crt
   PATIENT_DATABASE_URL: >-
-    cockroachdb+psycopg2://patient_user:devpass_user@crdb.cockroach-ns.svc.cluster.local:26257/meddb?sslmode=verify-ca&sslrootcert=/certs/ca.crt
+    cockroachdb+psycopg2://patient_user:devpass_patient@crdb.cockroach-ns.svc.cluster.local:26257/meddb?sslmode=verify-ca&sslrootcert=/certs/ca.crt
   DOCTOR_DATABASE_URL: >-
     cockroachdb+psycopg2://doctor_user:devpass_doctor@crdb.cockroach-ns.svc.cluster.local:26257/meddb?sslmode=verify-ca&sslrootcert=/certs/ca.crt
   PHARMACY_DATABASE_URL: >-
