@@ -39,9 +39,23 @@ export async function api(path, { method = 'GET', body, auth = false } = {}) {
   }
 
   let data
+  const probe = res.clone()
   try {
     data = await res.json()
   } catch {
+    if (res.ok) {
+      const contentType = probe.headers.get('content-type') ?? 'unknown'
+      let snippet
+      try {
+        snippet = (await probe.text()).slice(0, 120)
+      } catch {
+        snippet = '<unreadable body>'
+      }
+      throw new ApiError(
+        res.status,
+        `Non-JSON response (status ${res.status}, content-type ${contentType}) from ${path}. Body starts with: ${snippet}`,
+      )
+    }
     data = null
   }
 

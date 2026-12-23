@@ -58,6 +58,7 @@ function LookupTab() {
     setPrescriptions(null)
     try {
       const u = await lookupUser(email.trim())
+      if (!u?.id) throw new ApiError(502, 'User lookup returned an unexpected response.')
       setPatient(u)
       const list = await patientPrescriptions(u.id)
       setPrescriptions(Array.isArray(list) ? list : [])
@@ -152,6 +153,7 @@ function NewPrescriptionTab() {
     setCreated(null)
     try {
       const u = await lookupUser(email.trim())
+      if (!u?.id) throw new ApiError(502, 'User lookup returned an unexpected response.')
       if (u.role !== 'patient') {
         setLookupError(`“${u.name}” is a ${u.role}, not a patient.`)
         return

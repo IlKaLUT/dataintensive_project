@@ -26,7 +26,10 @@ export default function PharmacyPage() {
     setError(null)
     try {
       const data = await fillablePrescriptions(address)
-      setList(Array.isArray(data) ? data : [])
+      if (!Array.isArray(data)) {
+        throw new ApiError(502, 'Fill lookup returned an unexpected response.')
+      }
+      setList(data)
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
         setError(`No user found with email “${address}”.`)
