@@ -1,40 +1,27 @@
 from uuid import uuid4
 
-from fastapi.testclient import TestClient
-
 from app.db import audit_session_maker
-from app.main import app
 from app.models import ROLE_DOCTOR, ROLE_PATIENT, ROLE_PHARMACY, AuditLog
 from app.security import decode_access_token
 
-client = TestClient(app)
 
-
-def _login(email, password="doesnotworkaspassword"):
-    return client.post("/auth/login", json={"email": email, "password": password})
-
-
-def _register(email: str, pw: str = "Test_password"):
-    return client.post("/auth/register", json={"name": "testuser", "email": email, "password": pw})
-
-
-def test_login_returns_correct_roles():
+def test_login_returns_correct_roles(login):
     """THIS TEST REQUIRES EITHER JUST SEEDDB OR CHANGING LOGINS HERE"""
-    r = _login("doctor1@demo.example", "demo-Passw0rd")
+    r = login("doctor1@demo.example", "demo-Passw0rd")
     assert r.status_code == 200
     assert r.json()["access_token"]
     token = r.json()["access_token"]
     decoded = decode_access_token(token)
     assert decoded["role"] == ROLE_DOCTOR
 
-    r = _login("patient1@demo.example", "demo-Passw0rd")
+    r = login("patient1@demo.example", "demo-Passw0rd")
     assert r.status_code == 200
     assert r.json()["access_token"]
     token = r.json()["access_token"]
     decoded = decode_access_token(token)
     assert decoded["role"] == ROLE_PATIENT
 
-    r = _login("pharmacy1@demo.example", "demo-Passw0rd")
+    r = login("pharmacy1@demo.example", "demo-Passw0rd")
     assert r.status_code == 200
     assert r.json()["access_token"]
     token = r.json()["access_token"]
@@ -42,10 +29,10 @@ def test_login_returns_correct_roles():
     assert decoded["role"] == ROLE_PHARMACY
 
 
-def test_login_fail_pw():
+def test_login_fail_pw(register, login):
     email = f"{uuid4()}@demo.example"
-    _register(email)
-    r = _login(email, "fasdail")
+    register(email)
+    r = login(email, "fasdail")
     assert r.status_code == 401
     with audit_session_maker() as db:
         # ai modified this row littlebit (i originally tried to just get latest 2)
@@ -58,9 +45,9 @@ def test_login_fail_pw():
         assert attempt.entry_hash
 
 
-def test_login_fail_user():
+def test_login_fail_user(login):
     email = f"{uuid4()}@demo.example"
-    r = _login(email, "fasdail")
+    r = login(email, "fasdail")
     assert r.status_code == 401
     with audit_session_maker() as db:
         # ai modified this row littlebit (i originally tried to just get latest 2)
@@ -73,21 +60,21 @@ def test_login_fail_user():
         assert attempt.entry_hash
 
 
-def test_login_fail_symmetry():
+def test_login_fail_symmetry(login, register):
     email = f"{uuid4()}@demo.example"
-    _register(email, "testpassword")
-    r = _login(email, "fasdail")
+    register(email, "testpassword")
+    r = login(email, "fasdail")
     assert r.status_code == 401
-    r2 = _login(f"{uuid4()}@demo.example", "fasdail")
+    r2 = login(f"{uuid4()}@demo.example", "fasdail")
     assert r2.status_code == 401
     assert r.content == r2.content
 
 
-def test_ratelimiting():
-    _login("e@example.com")
-    _login("e@example.com")
-    _login("e@example.com")
-    _login("e@example.com")
-    _login("e@example.com")
-    r = _login("e@example.com")
+def test_ratelimiting(login):
+    login("e@example.com")
+    login("e@example.com")
+    login("e@example.com")
+    login("e@example.com")
+    login("e@example.com")
+    r = login("e@example.com")
     assert r.status_code == 429

@@ -1,6 +1,7 @@
 # Ai gave me the basic descriptions and how to use the configdict
-
+from datetime import datetime
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, StringConstraints
 
@@ -26,8 +27,33 @@ class token(BaseModel):
 
 
 class user_output(BaseModel):
-    id: str
+    id: UUID
     name: str
     email: EmailStr
     role: str
+    model_config = ConfigDict(extra="forbid", from_attributes=True)
+
+
+class prescription_create(BaseModel):
+    patient_id: UUID
+    drug_name: str
+    dosage: str
+    refills_allowed: int
+    quantity: int
+    expires_at: datetime | None = None
     model_config = ConfigDict(extra="forbid")
+
+
+class prescription_out(BaseModel):
+    id: UUID
+    patient_id: UUID
+    doctor_id: UUID
+    drug_name: str
+    dosage: str
+    quantity: int
+    refills_allowed: int
+    refills_used: int
+    status: str
+    issued_at: datetime
+    expires_at: datetime
+    model_config = ConfigDict(extra="forbid", from_attributes=True)

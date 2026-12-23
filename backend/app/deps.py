@@ -35,10 +35,10 @@ def get_current_user(
         # print("query done")
         user = user.scalar()
         # print("found user")
-        return user_output(id=str(user.id), name=user.name, email=user.email, role=user.role)
     except Exception:  # noqa: BLE001
         # print(e)
         raise HTTPException(401)
+    return user_output.model_validate(user)
 
 
 def require_role(*roles):

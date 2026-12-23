@@ -47,3 +47,10 @@ spec:
               name: api
               port:
                 number: 80
+        - path: /prescription
+          pathType: Prefix
+          backend:
+            service:
+              name: api
+              port:
+                number: 80

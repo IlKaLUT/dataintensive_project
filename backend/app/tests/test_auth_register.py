@@ -1,21 +1,12 @@
 from uuid import uuid4
 
-from fastapi.testclient import TestClient
-
 from app.db import audit_session_maker
-from app.main import app
 from app.models import ROLE_PATIENT, AuditLog
 from app.security import decode_access_token
 
-client = TestClient(app)
 
-
-def _register(email: str, pw: str = "Test_password"):
-    return client.post("/auth/register", json={"name": "testuser", "email": email, "password": pw})
-
-
-def test_valid_registration_responds_with_valid_token():
-    r = _register(f"{uuid4()}@testexample.com")
+def test_valid_registration_responds_with_valid_token(register):
+    r = register(f"{uuid4()}@testexample.com")
     assert r.status_code == 200
     assert r.json()["access_token"]
     accesstoken = r.json()["access_token"]
@@ -23,27 +14,27 @@ def test_valid_registration_responds_with_valid_token():
     assert decoded["role"] == ROLE_PATIENT
 
 
-def test_duplicate_register_409():
+def test_duplicate_register_409(register):
     email = f"{uuid4()}@testexample.com"
-    _register(email)
-    r = _register(email)
+    register(email)
+    r = register(email)
     assert r.status_code == 409
     assert r.json()["detail"] == "Email already registered"
 
 
-def test_too_short_password_rejected():
-    r = _register(f"{uuid4()}@testexample.com", "short")
+def test_too_short_password_rejected(register):
+    r = register(f"{uuid4()}@testexample.com", "short")
     assert r.status_code == 422
 
 
-def test_not_valid_email():
-    r = _register("notvalidemail")
+def test_not_valid_email(register):
+    r = register("notvalidemail")
     assert r.status_code == 422
 
 
-def test_successfull_registering_writes_auditting():
+def test_successfull_registering_writes_auditting(register):
     email = f"{uuid4()}@testexample.com"
-    token = _register(email)
+    token = register(email)
     with audit_session_maker() as db:
         # ai modified this row littlebit (i originally tried to just get latest 2)
         rows = db.query(AuditLog).order_by(AuditLog.seq.desc()).limit(20).all()
@@ -62,10 +53,10 @@ def test_successfull_registering_writes_auditting():
         assert str(successfull.actor_id) == decoded["sub"]
 
 
-def test_unsuccessful_registering_writes_auditting():
+def test_unsuccessful_registering_writes_auditting(register):
     email = f"{uuid4()}@testexample.com"
-    _register(email)
-    _register(email)
+    register(email)
+    register(email)
     with audit_session_maker() as db:
         # ai modified this row littlebit
         rows = db.query(AuditLog).order_by(AuditLog.seq.desc()).limit(20).all()

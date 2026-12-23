@@ -14,6 +14,7 @@ from app.deps import get_current_user, require_role
 from app.models import ROLE_DOCTOR
 from app.request_logging import setup_logging
 from app.routers.auth import router
+from app.routers.prescriptions import prescription_router
 from app.schemas import user_output
 
 setup_logging()
@@ -22,6 +23,7 @@ logger = logging.getLogger(__name__)
 engine = create_engine(get_settings().database_url, pool_pre_ping=True)
 app = FastAPI()
 app.include_router(router)
+app.include_router(prescription_router)
 
 
 @app.middleware("http")

@@ -85,6 +85,7 @@ def _login_handler(email: str, password: str, db: Session, audit: Session, reque
     if result:
         if verify_password(password, str(result.password_hash)):
             write(audit, str(result.id), "login", detail={"ip": request.client.host, "role": result.role})
+            ratelimitdict.pop(email)
             return token(access_token=create_access_token(str(result.id), result.role))
         else:
             write(
