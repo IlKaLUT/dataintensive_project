@@ -12,7 +12,7 @@ from app.schemas import user_output
 user_router = APIRouter(prefix="/users", tags=["Users"])
 
 
-@user_router.get("/lookup")
+@user_router.get("/lookup", response_model=user_output)
 def get_user(
     email: str,
     db: Annotated[Session, Depends(datasession)],
