@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.audit import write, writewithtarget
 from app.db import auditsession, datasession
 from app.deps import get_current_user, require_role
-from app.models import PRESCRIPTION_ACTIVE, ROLE_DOCTOR, Prescription, User
+from app.models import PRESCRIPTION_ACTIVE, ROLE_DOCTOR, ROLE_PHARMACY, Prescription, User
 from app.schemas import prescription_create, prescription_out, user_output
 
 prescription_router = APIRouter(prefix="/prescription", tags=["prescriptions"])
@@ -147,6 +147,32 @@ def issued_prescriptions(
         return []
 
 
+@prescription_router.get("/fill", response_model=list[prescription_out])
+def get_fillable_prescriptions(
+    db: Annotated[Session, Depends(datasession)],
+    audit: Annotated[Session, Depends(auditsession)],
+    user: Annotated[user_output, Depends(require_role(ROLE_PHARMACY))],
+    email: str,
+) -> list[prescription_out]:
+    write(audit, user.id, "Trying to look up fills", {"email": email})
+    if email:
+        _user = db.scalar(Select(User).where(User.email == email.lower()))
+        if _user:
+            writewithtarget(audit, user.id, "looking up fills", _user.id)
+            lista = db.scalars(
+                Select(Prescription).where(
+                    Prescription.patient_id == _user.id,
+                    Prescription.expires_at > datetime.now(),
+                    Prescription.refills_used < Prescription.refills_allowed,
+                )
+            )
+            return [prescription_out.model_validate(items) for items in lista]
+        else:
+            raise HTTPException(404)
+    else:
+        raise HTTPException(404)
+
+
 @prescription_router.get("/{prescription_id}", response_model=prescription_out)
 def prescription_info(
     prescription_id,
@@ -175,28 +201,3 @@ def prescription_info(
             return prescription_out.model_validate(prescriptions)
         else:
             raise HTTPException(404)
-
-
-@prescription_router.get("/fill", response_model=list[prescription_out])
-def get_fillable_prescriptions() -> list[prescription_out]:
-    raise HTTPException(418)
-    # print("-------------------------AAAAAAAAAAAAAAAAAAAAAAA-----------------",flush=True)
-    # write(audit, user.id, "Trying to look up fills", {"email": email})
-    # if email:
-    #     print("-------------------------BBBBBBBBBBBBBBBBBBBBBBBB-----------------",flush=True)
-    #     _user = db.scalar(select(User).where(User.email == email.lower()))
-    #     if _user:
-    #         print("-------------------------CCCCCCCCCCCCCCCCCCCCCCCCCCc-----------------",flush=True)
-    #         writewithtarget(audit, user.id, "looking up fills", _user.id)
-    #         lista = db.scalars(
-    #             select(Prescription).where(
-    #                 Prescription.patient_id == _user.id,
-    #                 Prescription.expires_at > datetime.now(),
-    #                 Prescription.refills_used < Prescription.refills_allowed,
-    #             )
-    #         )
-    #         return [prescription_out.model_validate(items) for items in lista]
-    #     else:
-    #         raise HTTPException(404)
-    # else:
-    #     raise HTTPException(404)
