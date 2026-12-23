@@ -11,6 +11,7 @@ export default function PatientPage() {
   if (loading) return <Spinner label="Loading prescriptions…" />
 
   const prescriptions = Array.isArray(data) ? [...data].reverse() : []
+  const notPatient = user && user.role !== 'patient'
 
   return (
     <section>
@@ -25,6 +26,13 @@ export default function PatientPage() {
           Refresh
         </button>
       </div>
+
+      {notPatient && (
+        <div className="note note--ok" role="status">
+          Signed in as <strong>{user.role}</strong> — this list shows prescriptions where you are
+          the patient, so it is likely empty for your account.
+        </div>
+      )}
 
       {error ? (
         <div className="note note--error" role="alert">
