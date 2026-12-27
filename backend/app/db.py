@@ -10,13 +10,13 @@ from app.models import ROLE_DOCTOR, ROLE_PATIENT, ROLE_PHARMACY
 from app.schemas import user_output
 
 settings = config.get_settings()
-data_engine_patient = create_engine(settings.patient_database_url, pool_pre_ping=True, echo=True)
+data_engine_patient = create_engine(settings.patient_database_url, pool_pre_ping=True)
 data_session_maker_patient = sessionmaker(data_engine_patient, expire_on_commit=False)
-data_engine_doctor = create_engine(settings.doctor_database_url, pool_pre_ping=True, echo=True)
+data_engine_doctor = create_engine(settings.doctor_database_url, pool_pre_ping=True)
 data_session_maker_doctor = sessionmaker(data_engine_doctor, expire_on_commit=False)
-data_engine_pharmacy = create_engine(settings.pharmacy_database_url, pool_pre_ping=True, echo=True)
+data_engine_pharmacy = create_engine(settings.pharmacy_database_url, pool_pre_ping=True)
 data_session_maker_pharmacy = sessionmaker(data_engine_pharmacy, expire_on_commit=False)
-audit_engine = create_engine(settings.audit_database_url, pool_pre_ping=True)
+audit_engine = create_engine(settings.audit_database_url, pool_pre_ping=True, echo=True)
 audit_session_maker = sessionmaker(audit_engine, expire_on_commit=False)
 
 enginedict = {
